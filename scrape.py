@@ -5,7 +5,7 @@ y genera data.json (solo biblioteca estándar de Python).
 Uso:  python3 scrape.py            -> escribe data.json y, si existe template.html, index.html
 Es para uso personal: pide pocas páginas, con pausa entre peticiones y con caché de duraciones.
 """
-import base64, html, json, os, re, sys, time, urllib.request
+import base64, html, json, os, re, sys, time, unicodedata, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -39,6 +39,73 @@ def corregir_version(film, ver):
     if ver == "Doblada" and not film.get("orig") and any(p in HISPANOS for p in film.get("pais", [])):
         return "Español"
     return ver
+
+
+def norm(t):
+    t = unicodedata.normalize("NFD", str(t).lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
+
+
+def leer_avisos(path):
+    """avisos.txt: 'EMAIL: a@b.com, c@d.com', 'CINES: nombre1, nombre2' (opcional) y una película por línea.
+    Una película puede tener dos títulos separados por |  (por ejemplo: the debut | el debut)."""
+    emails, cines, pelis = [], [], []
+    if not os.path.exists(path):
+        return emails, cines, pelis
+    for raw in open(path, encoding="utf8"):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        k = line.split(":", 1)
+        if k[0].strip().upper() == "EMAIL" and len(k) == 2:
+            emails += [e.strip() for e in k[1].replace(";", ",").split(",") if "@" in e]
+        elif k[0].strip().upper() == "CINES" and len(k) == 2:
+            cines += [norm(c) for c in k[1].split(",") if c.strip()]
+        else:
+            alts = [norm(a) for a in line.split("|") if norm(a)]
+            if alts:
+                pelis.append((line, alts))
+    return emails, cines, pelis
+
+
+def avisar(data):
+    """Compara avisos.txt con la cartelera y prepara el email. Evita repetir avisos ya enviados."""
+    emails, cines_f, pelis = leer_avisos(os.path.join(HERE, "avisos.txt"))
+    if not emails or not pelis:
+        return
+    estado_path = os.path.join(HERE, "avisados.json")
+    avisados = json.load(open(estado_path)) if os.path.exists(estado_path) else {}
+    nombres = {c["id"]: c["n"] for c in data["cines"]}
+    permitidos = {i for i, n in nombres.items() if not cines_f or any(f in norm(n) or norm(n) in f for f in cines_f)}
+    bloques, nuevos = [], {k: list(v) for k, v in avisados.items()}
+    for linea, alts in pelis:
+        for fid, p in data["peliculas"].items():
+            hay = norm(p["t"] + " " + (p.get("orig") or ""))
+            if not any(a in hay for a in alts) or fid in avisados.get(linea, []):
+                continue
+            ses = [x for x in data["sesiones"] if x["peli"] == fid and x["cine"] in permitidos]
+            if not ses:
+                continue
+            nuevos.setdefault(linea, []).append(fid)
+            txt = ["%s" % p["t"] + (" (%s)" % p["orig"] if p.get("orig") else "")]
+            for cid in sorted({x["cine"] for x in ses}, key=lambda c: nombres[c]):
+                horas = sorted((x for x in ses if x["cine"] == cid), key=lambda x: x["t"])
+                txt.append("  %s" % nombres[cid])
+                for x in horas:
+                    txt.append("    %s %s - %s" % (x["t"][11:16], x["v"], x["url"]))
+            bloques.append("\n".join(txt))
+    if not bloques:
+        return
+    cuerpo = "Ya hay sesiones de películas de tu lista de avisos (horarios de hoy):\n\n" + "\n\n".join(bloques) + "\n"
+    open(os.path.join(HERE, "aviso_cuerpo.txt"), "w", encoding="utf8").write(cuerpo)
+    json.dump(nuevos, open(os.path.join(HERE, "avisados.nuevo.json"), "w"), ensure_ascii=False)
+    asunto = "Ya en cartelera: " + ", ".join(b.split("\n")[0].split(" (")[0] for b in bloques)
+    print("\nAviso preparado para", ", ".join(emails), "->", asunto)
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf8") as f:
+            f.write("enviar=true\ndestino=%s\nasunto=%s\n" % (",".join(emails), asunto))
 
 
 def get(url):
@@ -160,6 +227,7 @@ def main():
     nuevas = [films[k]["t"] for k in films if k not in antes and antes]
     if nuevas:
         print("\nNovedades desde la última descarga:", ", ".join(nuevas))
+    avisar(data)
     tpl = os.path.join(HERE, "template.html")
     if os.path.exists(tpl):
         out = open(tpl, encoding="utf8").read().replace("/*__DATA__*/null", json.dumps(data, ensure_ascii=False))
