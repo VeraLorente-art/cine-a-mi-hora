@@ -1,6 +1,8 @@
 # Avisos de Cine a mi hora
-# 1) Pon tu email (puedes poner varios separados por coma).
-# 2) Opcional: CINES: limita los avisos a ciertos cines (nombres como salen en la web). Si lo quitas, avisa de todos.
-# 3) Una película por línea. Si tiene dos títulos, sepáralos con |   Ej.: the debut | el debut
-#    No hace falta el título completo ni exacto: da igual mayúsculas y tildes.
-EMAIL: tu@correo.com
+# Una película por línea. Si tiene dos títulos, sepáralos con |
+EMAIL: lorentevera00@gmail.com
+# Solo estos cines (quita la línea para avisar de todos)
+CINES: ABC Park, ABC El Saler, Cines Lys, Cines Babel, Yelmo Cines Campanar, Ocine Premium Aqua, Autocine Star
+
+the debut | el debut
+werewulf | licantropo
