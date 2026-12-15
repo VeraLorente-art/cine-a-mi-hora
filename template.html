@@ -150,7 +150,7 @@ a.chip:hover{filter:brightness(.96)}
 .sum{font-size:14px;color:var(--muted);padding:0 2px}
 .sum b{color:var(--ink)}
 .movie{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
-.movie{display:flex;gap:14px;align-items:flex-start}.finfo{font-size:13px;color:var(--muted);margin:0 0 8px}.finfo a{color:var(--chip-ink);font-weight:600}
+.movie{display:flex;gap:14px;align-items:flex-start}.finfo{font-size:13px;color:var(--muted);margin:0 0 8px}.finfo .lk{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px 6px 2px 0;font-size:12px;font-weight:600;text-decoration:none;color:var(--chip-ink);background:var(--bg)}.finfo .lk:hover{filter:brightness(.95)}
 .mv-body{flex:1;min-width:0}.poster{flex:none;width:84px;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line)}
 @media (max-width:640px){.poster{width:64px}}
 .movie-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:8px}
@@ -228,10 +228,10 @@ a.chip:hover{filter:brightness(.96)}
     var p=[];
     if(m.dir)p.push('Dirigida por '+esc(m.dir));
     if(m.anio&&m.anio!==2026)p.push(String(m.anio));
-    if(m.esp)p.push('★ '+nota(m.esp)+'/5 espectadores');
-    if(m.prensa)p.push(nota(m.prensa)+'/5 prensa');
-    p.push('<a href="https://letterboxd.com/search/films/'+encodeURIComponent(m.orig||m.t)+'/" target="_blank" rel="noopener">Letterboxd</a>');
-    return '<div class="finfo">'+p.join(' · ')+'</div>';
+    var q=encodeURIComponent(m.orig||m.t);
+    var L=[['IMDb','https://www.imdb.com/find/?s=tt&q='+q],['Rotten Tomatoes','https://www.rottentomatoes.com/search?search='+q],['Letterboxd','https://letterboxd.com/search/films/'+q+'/']];
+    var links=L.map(function(x){return '<a class="lk" href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+'</a>'}).join('');
+    return '<div class="finfo">'+(p.length?p.join(' · ')+' ':'')+links+'</div>';
   }
   function render(){
     var o=origin(),max=+$('dist').value,from=toMin($('desde').value||'00:00'),to=toMin($('hasta').value||'23:59');
