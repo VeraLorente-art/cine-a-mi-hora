@@ -1,0 +1,27 @@
+name: Actualizar cartelera
+
+on:
+  schedule:
+    - cron: "30 5 * * *"   # cada día sobre las 6:30-7:30 hora de Madrid
+  workflow_dispatch:        # permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar sesiones y generar la página
+        run: python3 scrape.py
+      - name: Guardar cambios
+        run: |
+          git config user.name "cartelera-bot"
+          git config user.email "cartelera-bot@users.noreply.github.com"
+          git add index.html data.json duraciones.json
+          git diff --cached --quiet || git commit -m "Cartelera $(date +%F)"
+          git push
