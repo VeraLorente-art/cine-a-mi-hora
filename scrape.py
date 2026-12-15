@@ -160,7 +160,7 @@ def parse_cinema(page, cine):
                       "pais": [html.unescape(x).strip() for x in nat],
                       "orig": html.unescape(ot.group(1)).strip() if ot else None,
                       "premiere": d.group(1).strip() if (d and pre) else None}
-        im = re.search(r'<img[^>]*class="thumbnail-img"[^>]*>', c)
+        im = re.search(r'<img[^>]*class="thumbnail-img[^"]*"[^>]*>', c)
         if im:
             u = re.search(r'data-src="([^"]+)"', im.group(0)) or re.search(r'\ssrc="([^"]+)"', im.group(0))
             if u and not u.group(1).startswith("data:"):
