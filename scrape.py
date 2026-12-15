@@ -213,7 +213,17 @@ def ficha(fid):
     limpio = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", page)
     txt = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", limpio)))
     m = re.search(r"Año de producción (\d{4})", txt)
-    return {"min": duracion(page), "anio": int(m.group(1)) if m else None}
+    notas = {}
+    for it in re.split(r'class="rating-item"', page)[1:]:
+        tt = re.search(r'rating-title"[^>]*>\s*([^<]+?)\s*<', it)
+        nn = re.search(r'stareval-note">\s*([\d,.]+)', it)
+        if tt and nn:
+            try:
+                notas[tt.group(1).lower()] = float(nn.group(1).replace(",", "."))
+            except ValueError:
+                pass
+    return {"min": duracion(page), "anio": int(m.group(1)) if m else None,
+            "usu": notas.get("usuarios"), "prensa": notas.get("medios")}
 
 
 def main():
@@ -233,7 +243,7 @@ def main():
             print("%-34s ERROR: %s" % (c["n"], e), file=sys.stderr)
         time.sleep(PAUSE)
     for fid in films:
-        if not isinstance(cache.get(fid), dict):
+        if not (isinstance(cache.get(fid), dict) and "usu" in cache[fid]):
             try:
                 cache[fid] = ficha(fid)
             except Exception as e:
@@ -243,6 +253,9 @@ def main():
         v = cache.get(fid) or {}
         films[fid]["min"] = v.get("min")
         films[fid]["anio"] = v.get("anio")
+        films[fid]["esp"] = v.get("usu")
+        if v.get("prensa"):
+            films[fid]["prensa"] = v.get("prensa")
     for x in sessions:
         x["v"] = corregir_version(films[x["peli"]], x["v"])
     json.dump(cache, open(cache_path, "w"))
