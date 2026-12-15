@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   actualizar:
@@ -21,21 +22,15 @@ jobs:
         id: scrape
         run: python3 scrape.py
 
-      - name: Enviar aviso por email
+      - name: Avisar con una issue (GitHub te manda el email)
         id: mail
         if: steps.scrape.outputs.enviar == 'true'
         continue-on-error: true
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 465
-          secure: true
-          username: ${{ secrets.MAIL_USUARIO }}
-          password: ${{ secrets.MAIL_CLAVE }}
-          subject: ${{ steps.scrape.outputs.asunto }}
-          to: ${{ steps.scrape.outputs.destino }}
-          from: Cine a mi hora <${{ secrets.MAIL_USUARIO }}>
-          body: file://aviso_cuerpo.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASUNTO: ${{ steps.scrape.outputs.asunto }}
+          DUENO: ${{ github.repository_owner }}
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$ASUNTO" --body-file aviso_cuerpo.txt --assignee "$DUENO"
 
       - name: Marcar aviso como enviado
         if: steps.mail.outcome == 'success'
