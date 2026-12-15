@@ -150,6 +150,8 @@ a.chip:hover{filter:brightness(.96)}
 .sum{font-size:14px;color:var(--muted);padding:0 2px}
 .sum b{color:var(--ink)}
 .movie{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.movie{display:flex;gap:14px;align-items:flex-start}.mv-body{flex:1;min-width:0}.poster{flex:none;width:84px;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line)}
+@media (max-width:640px){.poster{width:64px}}
 .movie-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:8px}
 .movie-h h3{font-size:20px;font-weight:800;letter-spacing:-.01em}
 .movie-h .meta{font-size:13px;color:var(--muted)}
@@ -245,7 +247,7 @@ a.chip:hover{filter:brightness(.96)}
     var html='',total=0;
     movies.forEach(function(r){
       total+=r.rows.reduce(function(n,w){return n+w.s.length},0);
-      html+='<article class="movie"><div class="movie-h"><h3>'+esc(r.m.t)+'</h3><span class="meta">'+Math.floor(r.m.min/60)+' h '+(r.m.min%60)+' min'+(r.m.premiere?' · preestreno '+esc(r.m.premiere):'')+'</span></div><div class="gens">'+(r.m.g||[]).slice(0,3).map(function(g){return '<span class="gen">'+esc(g)+'</span>'}).join('')+'</div>';
+      html+='<article class="movie">'+(r.m.img?'<img class="poster" src="'+esc(r.m.img)+'" alt="Cartel de '+esc(r.m.t)+'" loading="lazy" width="84" height="112">':'')+'<div class="mv-body"><div class="movie-h"><h3>'+esc(r.m.t)+'</h3><span class="meta">'+Math.floor(r.m.min/60)+' h '+(r.m.min%60)+' min'+(r.m.premiere?' · preestreno '+esc(r.m.premiere):'')+'</span></div><div class="gens">'+(r.m.g||[]).slice(0,3).map(function(g){return '<span class="gen">'+esc(g)+'</span>'}).join('')+'</div>';
       r.rows.forEach(function(w){
         html+='<div class="cin"><div class="cin-n">'+esc(w.x.c.n)+'<small>'+kmText(w.x.d)+'</small></div><div class="chips">';
         w.s.forEach(function(s){
@@ -254,7 +256,7 @@ a.chip:hover{filter:brightness(.96)}
         });
         html+='</div></div>';
       });
-      html+='</article>';
+      html+='</div></article>';
     });
     if(!movies.length)html='<div class="empty"><b>No hay sesiones que quepan en ese hueco.</b><br>Prueba a ampliar la franja, aumentar la distancia, elegir más cines, o quitar los filtros de búsqueda, versión y género.</div>';
     else html='<p class="sum"><b>'+movies.length+' película'+(movies.length>1?'s':'')+'</b> y '+total+' sesiones caben entre las '+fmt(from)+' y las '+fmt(to)+'.</p>'+html;
