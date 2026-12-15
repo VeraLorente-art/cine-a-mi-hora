@@ -100,6 +100,9 @@ a.chip:hover{filter:brightness(.96)}
           <label for="gen">Género
             <select id="gen"><option value="">Todos</option></select>
           </label>
+          <label for="ord">Ordenar por
+            <select id="ord"><option value="">Cercanía</option><option value="new">Más reciente primero</option><option value="old">Más antigua primero</option><option value="az">Título (A-Z)</option></select>
+          </label>
         </form>
         <p id="cpinfo" class="hint"></p>
       </section>
@@ -233,6 +236,15 @@ a.chip:hover{filter:brightness(.96)}
     var links=L.map(function(x){return '<a class="lk" href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+'</a>'}).join('');
     return '<div class="finfo">'+(p.length?p.join(' · ')+' ':'')+links+'</div>';
   }
+  var MES={enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11};
+  function fecha(m){var r=m.premiere&&String(m.premiere).match(/(\d{1,2}) de (\w+) de (\d{4})/);
+    if(r&&MES[r[2].toLowerCase()]!==undefined)return new Date(+r[3],MES[r[2].toLowerCase()],+r[1]).getTime();
+    return m.anio?new Date(m.anio,0,1).getTime():0}
+  function cmp(a,b){var o=$('ord').value,n=a.rows[0].x.d-b.rows[0].x.d;
+    if(o==='new')return fecha(b.m)-fecha(a.m)||n;
+    if(o==='old')return fecha(a.m)-fecha(b.m)||n;
+    if(o==='az')return a.m.t.localeCompare(b.m.t,'es');
+    return n||a.m.t.localeCompare(b.m.t)}
   function render(){
     var o=origin(),max=+$('dist').value,from=toMin($('desde').value||'00:00'),to=toMin($('hasta').value||'23:59');
     var vf=$('ver').value,gf=$('gen').value,qf=norm($('q').value);
@@ -254,7 +266,7 @@ a.chip:hover{filter:brightness(.96)}
     var movies=Object.keys(per).map(function(id){
       var rows=Object.keys(per[id]).map(function(cid){var l=per[id][cid].sort(function(a,b){return a.start-b.start});return {x:byCine[cid],s:l}}).sort(function(a,b){return a.x.d-b.x.d});
       return {m:DATA.peliculas[id],rows:rows};
-    }).sort(function(a,b){return a.rows[0].x.d-b.rows[0].x.d||a.m.t.localeCompare(b.m.t)});
+    }).sort(cmp);
     var html='',total=0;
     movies.forEach(function(r){
       total+=r.rows.reduce(function(n,w){return n+w.s.length},0);
@@ -316,7 +328,7 @@ a.chip:hover{filter:brightness(.96)}
   $('addf').addEventListener('submit',function(e){e.preventDefault();addItem($('addt').value,$('addt2').value);$('addt').value='';$('addt2').value='';renderUp();guardar()});
   $('mail').value=state.mail;
   $('mail').addEventListener('input',function(){state.mail=$('mail').value.trim();save();$('avtxt').value=fileText()});
-  ['q','cp','desde','hasta','dist','ver','gen'].forEach(function(id){$(id).addEventListener('input',function(){render();renderUp()})});
+  ['q','cp','desde','hasta','dist','ver','gen','ord'].forEach(function(id){$(id).addEventListener('input',function(){render();renderUp()})});
   $('f').addEventListener('submit',function(e){e.preventDefault()});
   function cineSummary(){var n=state.cines?state.cines.length:DATA.cines.length;$('cinesum').textContent='Cines ('+n+' de '+DATA.cines.length+')'+(n===0?': elige al menos uno':'')}
   function drawCines(){
