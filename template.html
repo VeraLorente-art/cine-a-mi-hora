@@ -49,6 +49,24 @@ header.top p{margin:0;color:var(--muted);font-size:14px}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:42px}
 a.chip{text-decoration:none}
+.form .wide{grid-column:1/-1}
+.cinesel{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:14px;color:var(--ink)}
+.cinesel summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:13px}
+.cinebar{display:flex;gap:8px;margin:8px 0}
+.cinelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}
+.cinelist label{flex-direction:row;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}
+.cinelist input{width:18px;height:18px;accent-color:var(--accent);min-height:0;padding:0}
+.avform{display:flex;flex-direction:column;gap:10px}
+.avform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.avform input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:42px;min-width:0}
+.avform .btn{align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.how{margin-top:10px;font-size:13.5px}
+.how summary{cursor:pointer;font-weight:600}
+.how ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
+.how li{margin-bottom:4px}
+.filebox{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.filebox h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.filebox textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;resize:vertical}
 .gens{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .gen{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 a.chip:hover{filter:brightness(.96)}
@@ -65,6 +83,7 @@ a.chip:hover{filter:brightness(.96)}
       <section class="panel" aria-labelledby="t-buscar">
         <h2 id="t-buscar">Tu hueco libre</h2>
         <form id="f" class="form">
+          <label for="q" class="wide">Buscar película<input id="q" type="search" placeholder="Título, por ejemplo: Dune" autocomplete="off"></label>
           <label for="cp">Código postal<input id="cp" inputmode="numeric" maxlength="5" value="46002" autocomplete="postal-code"></label>
           <label for="desde">Libre desde<input id="desde" type="time" value="18:30"></label>
           <label for="hasta">Hasta<input id="hasta" type="time" value="23:00"></label>
@@ -74,6 +93,10 @@ a.chip:hover{filter:brightness(.96)}
           <label for="ver">Versión
             <select id="ver"><option value="">Todas</option><option value="VOSE">Solo VOSE</option><option value="Doblada">Solo doblada</option><option value="Español">Solo cine en español</option></select>
           </label>
+          <details class="cinesel wide" id="cinesel"><summary id="cinesum">Cines</summary>
+            <div class="cinebar"><button class="btn" type="button" id="cines-all">Todos</button><button class="btn" type="button" id="cines-none">Ninguno</button></div>
+            <div id="cinelist" class="cinelist"></div>
+          </details>
           <label for="gen">Género
             <select id="gen"><option value="">Todos</option></select>
           </label>
@@ -84,10 +107,28 @@ a.chip:hover{filter:brightness(.96)}
     </main>
     <aside>
       <section class="panel" aria-labelledby="t-estrenos">
-        <h2 id="t-estrenos">Avisos de estrenos</h2>
-        <p class="hint" style="margin-top:0">Escribe una película y te digo cuándo aparece en un cine cerca de ti.</p>
-        <form id="addf" class="add"><input id="addt" placeholder="Título de la película" aria-label="Título de la película"><button class="btn" type="submit">Seguir</button></form>
+        <h2 id="t-estrenos">Avisos por email</h2>
+        <p class="hint" style="margin-top:0">Apunta las películas que esperas. Te aviso aquí si ya están cerca de ti, y el archivo de abajo hace que te llegue un email cuando entren en cartelera.</p>
+        <form id="addf" class="avform">
+          <label for="addt">Película<input id="addt" placeholder="Ej.: The Debut" autocomplete="off"></label>
+          <label for="addt2">Otro título (opcional)<input id="addt2" placeholder="Ej.: El debut" autocomplete="off"></label>
+          <label for="mail">Tu email<input id="mail" type="email" placeholder="tu@correo.com" autocomplete="email"></label>
+          <button class="btn" type="submit">Añadir aviso</button>
+        </form>
+        <details class="how"><summary>Cómo indicar la película</summary>
+          <ul>
+            <li>Escribe el título en español, el original en inglés, o los dos: uno en "Película" y el otro en "Otro título". En España a veces cambia de nombre al estrenarse, así que conviene poner ambos.</li>
+            <li>No hace falta el título completo ni exacto: no distingue mayúsculas ni tildes, y basta con una parte (por ejemplo, <i>bola negra</i>).</li>
+            <li>Evita palabras muy cortas o comunes (<i>amor</i>, <i>casa</i>), porque saltaría con muchas películas.</li>
+          </ul>
+        </details>
         <div id="up" style="margin-top:12px"></div>
+        <div id="filebox" class="filebox">
+          <h3>Archivo avisos.txt</h3>
+          <p class="hint" style="margin:0 0 8px">Copia este texto y pégalo en el archivo <b>avisos.txt</b> de tu repositorio de GitHub (sustituyendo lo que hubiera). Desde entonces recibirás el email cuando una de estas películas llegue a tus cines.</p>
+          <textarea id="avtxt" readonly rows="7" aria-label="Contenido de avisos.txt"></textarea>
+          <button class="btn" id="cop" type="button">Copiar texto</button> <span id="copok" class="hint"></span>
+        </div>
       </section>
     </aside>
   </div>
@@ -144,8 +185,11 @@ a.chip:hover{filter:brightness(.96)}
     '46020':[39.4800,-0.3500],'46021':[39.4730,-0.3560],'46022':[39.4800,-0.3300],'46023':[39.4560,-0.3450],
     '46980':[39.5087,-0.4430],'46900':[39.4300,-0.4660],'46940':[39.4630,-0.4560],'46120':[39.5290,-0.3340]};
   var $=function(id){return document.getElementById(id)};
-  var state={follow:[],seen:[]};
+  var state={follow:[],mail:''};
   try{var s=JSON.parse(localStorage.getItem('cineHueco.real.v1')||'null'); if(s&&s.follow) state=s;}catch(e){}
+  state.follow=state.follow.map(function(x){return typeof x==='string'?{t:x,alt:''}:x});
+  state.mail=state.mail||'';
+  if(!Array.isArray(state.cines))state.cines=null;
   function save(){try{localStorage.setItem('cineHueco.real.v1',JSON.stringify(state))}catch(e){}}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function norm(t){return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
@@ -167,12 +211,12 @@ a.chip:hover{filter:brightness(.96)}
   Object.keys(GENS).sort(function(a,b){return a.localeCompare(b,'es')}).forEach(function(g){var o=document.createElement('option');o.value=g;o.textContent=g;$('gen').appendChild(o)});
   var CINE={};DATA.cines.forEach(function(c){CINE[c.id]=c});
   function origin(){var cp=$('cp').value.trim();if(CP[cp])return {p:CP[cp],ok:true,cp:cp};return {p:[39.4699,-0.3763],ok:false,cp:cp}}
-  function nearby(o,max){return DATA.cines.map(function(c){var d=km(o.p[0],o.p[1],c.lat,c.lng);return {c:c,d:d}}).filter(function(x){return x.d<=max}).sort(function(a,b){return a.d-b.d})}
+  function nearby(o,max){return DATA.cines.filter(function(c){return !state.cines||state.cines.indexOf(c.id)>-1}).map(function(c){var d=km(o.p[0],o.p[1],c.lat,c.lng);return {c:c,d:d}}).filter(function(x){return x.d<=max}).sort(function(a,b){return a.d-b.d})}
   function minutesOf(iso){var d=iso.slice(0,10),h=toMin(iso.slice(11,16));return h+(d>DAY?1440:0)}
 
   function render(){
     var o=origin(),max=+$('dist').value,from=toMin($('desde').value||'00:00'),to=toMin($('hasta').value||'23:59');
-    var vf=$('ver').value,gf=$('gen').value;
+    var vf=$('ver').value,gf=$('gen').value,qf=norm($('q').value);
     $('cpinfo').textContent=o.ok?'Distancias calculadas desde el centro del código postal '+o.cp+', solo para ordenar los cines por cercanía.':'No conozco el código postal "'+o.cp+'" en este prototipo; uso el centro de Valencia.';
     var near=nearby(o,max),byCine={};near.forEach(function(x){byCine[x.c.id]=x});
     var per={};
@@ -181,6 +225,7 @@ a.chip:hover{filter:brightness(.96)}
       var m=DATA.peliculas[s.peli];if(!m||!m.min)return;
       if(vf&&s.v!==vf)return;
       if(gf&&(m.g||[]).indexOf(gf)<0)return;
+      if(qf&&norm(m.t+' '+(m.orig||'')).indexOf(qf)<0)return;
       var start=minutesOf(s.t),end=start+m.min;
       if(start<from)return;
       if(end>to)return;
@@ -205,36 +250,67 @@ a.chip:hover{filter:brightness(.96)}
       });
       html+='</article>';
     });
-    if(!movies.length)html='<div class="empty"><b>No hay sesiones que quepan en ese hueco.</b><br>Prueba a ampliar la franja, aumentar la distancia, o quitar los filtros de versión y género.</div>';
+    if(!movies.length)html='<div class="empty"><b>No hay sesiones que quepan en ese hueco.</b><br>Prueba a ampliar la franja, aumentar la distancia, elegir más cines, o quitar los filtros de búsqueda, versión y género.</div>';
     else html='<p class="sum"><b>'+movies.length+' película'+(movies.length>1?'s':'')+'</b> y '+total+' sesiones caben entre las '+fmt(from)+' y las '+fmt(to)+'.</p>'+html;
     $('res').innerHTML=html;
   }
 
-  function matches(term){var n=norm(term);return Object.keys(DATA.peliculas).filter(function(id){return norm(DATA.peliculas[id].t).indexOf(n)>-1})}
+  function matches(it){var alts=[it.t,it.alt].filter(Boolean).map(norm).filter(Boolean);
+    return Object.keys(DATA.peliculas).filter(function(id){var p=DATA.peliculas[id],hay=norm(p.t+' '+(p.orig||''));return alts.some(function(a){return hay.indexOf(a)>-1})})}
+  function fileText(){
+    var l=['# Avisos de Cine a mi hora','# Una película por línea. Si tiene dos títulos, sepáralos con |','EMAIL: '+(state.mail||'tu@correo.com')];
+    if(state.cines&&state.cines.length&&state.cines.length<DATA.cines.length){l.push('# Solo estos cines (quita la línea para avisar de todos)');l.push('CINES: '+DATA.cines.filter(function(c){return state.cines.indexOf(c.id)>-1}).map(function(c){return c.n}).join(', '))}
+    l.push('');
+    state.follow.forEach(function(it){l.push(it.alt?it.t+' | '+it.alt:it.t)});
+    return l.join('\n')+'\n';
+  }
   function renderUp(){
     var o=origin(),max=+$('dist').value,h='<div class="up">';
-    if(!state.follow.length)h+='<p class="hint" style="margin:0">Todavía no sigues ninguna película.</p>';
-    state.follow.forEach(function(term,i){
-      var ids=matches(term),cin={};
+    if(!state.follow.length)h+='<p class="hint" style="margin:0">Todavía no has añadido ninguna película.</p>';
+    state.follow.forEach(function(it,i){
+      var ids=matches(it),cin={};
       DATA.sesiones.forEach(function(s){if(ids.indexOf(s.peli)>-1)cin[s.cine]=1});
       var ns=nearby(o,max).filter(function(x){return cin[x.c.id]}).slice(0,3);
       var any=Object.keys(cin).length;
-      h+='<div class="u"><h3>'+esc(ids.length?DATA.peliculas[ids[0]].t:term)+'</h3>';
+      h+='<div class="u"><h3>'+esc(ids.length?DATA.peliculas[ids[0]].t:it.t)+'</h3>';
+      if(it.alt)h+='<div class="meta">También: '+esc(it.alt)+'</div>';
       if(ns.length)h+='<div class="st ok">En cartelera cerca de ti: '+ns.map(function(x){return esc(x.c.n)+' ('+kmText(x.d)+')'}).join(', ')+'.</div>';
       else if(any)h+='<div class="st">Está en cartelera, pero no a menos de '+max+' km de ti.</div>';
-      else h+='<div class="st">Todavía no está en tus cines. Vuelve a ejecutar scrape.py de vez en cuando.</div>';
-      h+='<div style="margin-top:8px"><button class="btn" type="button" data-d="'+i+'">Dejar de seguir</button></div></div>';
+      else h+='<div class="st">Todavía no está en tus cines.</div>';
+      h+='<div style="margin-top:8px"><button class="btn" type="button" data-d="'+i+'">Quitar</button></div></div>';
     });
     $('up').innerHTML=h+'</div>';
+    $('avtxt').value=fileText();
   }
+  function addItem(t,alt){t=(t||'').trim();alt=(alt||'').trim();if(!t)return false;
+    if(state.follow.some(function(x){return norm(x.t)===norm(t)}))return false;
+    state.follow.push({t:t,alt:alt});save();return true}
   document.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     if(b.dataset.d!==undefined){state.follow.splice(+b.dataset.d,1);save();renderUp()}
-    else if(b.dataset.s){if(state.follow.indexOf(b.dataset.s)<0)state.follow.push(b.dataset.s);save();renderUp()}
+    else if(b.dataset.s){addItem(b.dataset.s,b.dataset.o);renderUp()}
+    else if(b.id==='cop'){var t=$('avtxt');t.select();var ok=false;try{ok=document.execCommand('copy')}catch(x){}
+      try{if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('copok').textContent='Copiado.'},function(){})}catch(x){}
+      $('copok').textContent=ok?'Copiado.':'Texto seleccionado: cópialo con Ctrl+C.'}
   });
-  $('addf').addEventListener('submit',function(e){e.preventDefault();var v=$('addt').value.trim();if(v&&state.follow.indexOf(v)<0){state.follow.push(v);save();$('addt').value='';renderUp()}});
-  ['cp','desde','hasta','dist','ver','gen'].forEach(function(id){$(id).addEventListener('input',function(){render();renderUp()})});
+  $('addf').addEventListener('submit',function(e){e.preventDefault();addItem($('addt').value,$('addt2').value);$('addt').value='';$('addt2').value='';renderUp()});
+  $('mail').value=state.mail;
+  $('mail').addEventListener('input',function(){state.mail=$('mail').value.trim();save();$('avtxt').value=fileText()});
+  ['q','cp','desde','hasta','dist','ver','gen'].forEach(function(id){$(id).addEventListener('input',function(){render();renderUp()})});
   $('f').addEventListener('submit',function(e){e.preventDefault()});
+  function cineSummary(){var n=state.cines?state.cines.length:DATA.cines.length;$('cinesum').textContent='Cines ('+n+' de '+DATA.cines.length+')'+(n===0?': elige al menos uno':'')}
+  function drawCines(){
+    $('cinelist').innerHTML=DATA.cines.map(function(c){var on=!state.cines||state.cines.indexOf(c.id)>-1;
+      return '<label><input type="checkbox" data-c="'+c.id+'"'+(on?' checked':'')+'> '+esc(c.n)+'</label>'}).join('');
+    cineSummary();
+  }
+  function setCines(arr){state.cines=(arr.length===DATA.cines.length)?null:arr;save();drawCines();render();renderUp()}
+  $('cinelist').addEventListener('change',function(e){var c=e.target.getAttribute('data-c');if(!c)return;
+    var cur=state.cines?state.cines.slice():DATA.cines.map(function(x){return x.id});
+    var i=cur.indexOf(c);if(e.target.checked){if(i<0)cur.push(c)}else if(i>-1)cur.splice(i,1);setCines(cur)});
+  $('cines-all').addEventListener('click',function(){setCines(DATA.cines.map(function(c){return c.id}))});
+  $('cines-none').addEventListener('click',function(){setCines([])});
+  drawCines();
   render();renderUp();
 })();
 </script>
