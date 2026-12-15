@@ -123,6 +123,12 @@ a.chip:hover{filter:brightness(.96)}
           </ul>
         </details>
         <div id="up" style="margin-top:12px"></div>
+        <details class="how" id="tokbox"><summary>Guardado automático (solo para ti)</summary>
+          <p class="hint" style="margin:8px 0">Pega aquí un token de GitHub limitado a este repositorio para que "Añadir aviso" se guarde solo. Se queda únicamente en este navegador.</p>
+          <input id="tok" type="password" autocomplete="off" placeholder="github_pat_..." style="width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:42px;margin-bottom:8px">
+          <button class="btn" id="toksave" type="button">Guardar token</button> <button class="btn ghost" id="tokdel" type="button">Borrar token</button>
+        </details>
+        <p id="avst" class="hint" role="status"></p>
         <div id="filebox" class="filebox">
           <h3>Archivo avisos.txt</h3>
           <p class="hint" style="margin:0 0 8px">Copia este texto y pégalo en el archivo <b>avisos.txt</b> de tu repositorio de GitHub (sustituyendo lo que hubiera). Desde entonces recibirás el email cuando una de estas películas llegue a tus cines.</p>
@@ -287,13 +293,13 @@ a.chip:hover{filter:brightness(.96)}
     state.follow.push({t:t,alt:alt});save();return true}
   document.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
-    if(b.dataset.d!==undefined){state.follow.splice(+b.dataset.d,1);save();renderUp()}
+    if(b.dataset.d!==undefined){state.follow.splice(+b.dataset.d,1);save();renderUp();guardar()}
     else if(b.dataset.s){addItem(b.dataset.s,b.dataset.o);renderUp()}
     else if(b.id==='cop'){var t=$('avtxt');t.select();var ok=false;try{ok=document.execCommand('copy')}catch(x){}
       try{if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){$('copok').textContent='Copiado.'},function(){})}catch(x){}
       $('copok').textContent=ok?'Copiado.':'Texto seleccionado: cópialo con Ctrl+C.'}
   });
-  $('addf').addEventListener('submit',function(e){e.preventDefault();addItem($('addt').value,$('addt2').value);$('addt').value='';$('addt2').value='';renderUp()});
+  $('addf').addEventListener('submit',function(e){e.preventDefault();addItem($('addt').value,$('addt2').value);$('addt').value='';$('addt2').value='';renderUp();guardar()});
   $('mail').value=state.mail;
   $('mail').addEventListener('input',function(){state.mail=$('mail').value.trim();save();$('avtxt').value=fileText()});
   ['q','cp','desde','hasta','dist','ver','gen'].forEach(function(id){$(id).addEventListener('input',function(){render();renderUp()})});
@@ -310,6 +316,33 @@ a.chip:hover{filter:brightness(.96)}
     var i=cur.indexOf(c);if(e.target.checked){if(i<0)cur.push(c)}else if(i>-1)cur.splice(i,1);setCines(cur)});
   $('cines-all').addEventListener('click',function(){setCines(DATA.cines.map(function(c){return c.id}))});
   $('cines-none').addEventListener('click',function(){setCines([])});
+  var REPO='VeraLorente-art/cine-a-mi-hora';
+  function getTok(){try{return localStorage.getItem('cineHueco.tok')||''}catch(e){return ''}}
+  function msg(t,ok){var s=$('avst');s.textContent=t;s.style.color=ok?'var(--ok)':'var(--muted)'}
+  var busy=false,again=false;
+  async function guardar(){
+    var tk=getTok();
+    if(!tk){msg('Apuntado solo en este navegador. Para guardarlo de verdad, conecta el token en "Guardado automático".',false);return}
+    if(busy){again=true;return}
+    busy=true;
+    try{
+      msg('Guardando…',false);
+      var u='https://api.github.com/repos/'+REPO+'/contents/avisos.txt';
+      var h={'Authorization':'Bearer '+tk,'Accept':'application/vnd.github+json'};
+      var g=await fetch(u,{headers:h,cache:'no-store'}),sha=null;
+      if(g.ok){sha=(await g.json()).sha}else if(g.status!==404){throw new Error('lectura '+g.status)}
+      var body={message:'Actualiza avisos',content:btoa(unescape(encodeURIComponent(fileText())))};
+      if(sha)body.sha=sha;
+      var p=await fetch(u,{method:'PUT',headers:h,body:JSON.stringify(body)});
+      if(!p.ok)throw new Error('escritura '+p.status);
+      msg('Guardado en GitHub. Te avisaré por email cuando llegue a tus cines.',true);
+    }catch(e){msg('No se pudo guardar ('+e.message+'). Revisa el token.',false)}
+    busy=false;
+    if(again){again=false;guardar()}
+  }
+  $('toksave').addEventListener('click',function(){var v=$('tok').value.trim();if(!v)return;try{localStorage.setItem('cineHueco.tok',v)}catch(e){}$('tok').value='';$('tok').placeholder='Token guardado en este navegador';msg('Token guardado.',true)});
+  $('tokdel').addEventListener('click',function(){try{localStorage.removeItem('cineHueco.tok')}catch(e){}$('tok').placeholder='github_pat_...';msg('Token borrado.',false)});
+  if(getTok())$('tok').placeholder='Token guardado en este navegador';
   drawCines();
   render();renderUp();
 })();
