@@ -160,6 +160,19 @@ def parse_cinema(page, cine):
                       "pais": [html.unescape(x).strip() for x in nat],
                       "orig": html.unescape(ot.group(1)).strip() if ot else None,
                       "premiere": d.group(1).strip() if (d and pre) else None}
+        dm = re.search(r'meta-body-direction[^>]*>(.*?)</div>', c, re.S)
+        if dm:
+            dirs = [html.unescape(x).strip() for x in re.findall(r'dark-grey-link">([^<]+)</span>', dm.group(1))]
+            if dirs:
+                films[fid]["dir"] = ", ".join(dirs)
+        for it in re.split(r'class="rating-item"', c)[1:]:
+            tt = re.search(r'rating-title"[^>]*>\s*([^<]+?)\s*</span>', it)
+            nn = re.search(r'rating-mdl n(\d+)', it)
+            if tt and nn and int(nn.group(1)) > 0:
+                nom = tt.group(1).lower()
+                key = "prensa" if nom.startswith("medios") else "esp" if nom.startswith("espectadores") else None
+                if key:
+                    films[fid][key] = int(nn.group(1)) / 10
         im = re.search(r'<img[^>]*class="thumbnail-img[^"]*"[^>]*>', c)
         if im:
             u = re.search(r'data-src="([^"]+)"', im.group(0)) or re.search(r'\ssrc="([^"]+)"', im.group(0))
@@ -187,13 +200,20 @@ def parse_cinema(page, cine):
     return films, sessions
 
 
-def duration(fid):
-    page = get("%s/peliculas/pelicula-%s/" % (BASE, fid))
+def duracion(page):
     m = re.search(r"(\d+)\s*h\s*(\d+)\s*min", html.unescape(page))
     if m:
         return int(m.group(1)) * 60 + int(m.group(2))
     m = re.search(r"(\d+)\s*min", html.unescape(page.split("meta-body-info")[1][:600])) if "meta-body-info" in page else None
     return int(m.group(1)) if m else None
+
+
+def ficha(fid):
+    page = get("%s/peliculas/pelicula-%s/" % (BASE, fid))
+    limpio = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", page)
+    txt = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", limpio)))
+    m = re.search(r"Año de producción (\d{4})", txt)
+    return {"min": duracion(page), "anio": int(m.group(1)) if m else None}
 
 
 def main():
@@ -213,14 +233,16 @@ def main():
             print("%-34s ERROR: %s" % (c["n"], e), file=sys.stderr)
         time.sleep(PAUSE)
     for fid in films:
-        if fid not in cache:
+        if not isinstance(cache.get(fid), dict):
             try:
-                cache[fid] = duration(fid)
+                cache[fid] = ficha(fid)
             except Exception as e:
                 cache[fid] = None
                 print("duración %s: %s" % (fid, e), file=sys.stderr)
             time.sleep(PAUSE)
-        films[fid]["min"] = cache.get(fid)
+        v = cache.get(fid) or {}
+        films[fid]["min"] = v.get("min")
+        films[fid]["anio"] = v.get("anio")
     for x in sessions:
         x["v"] = corregir_version(films[x["peli"]], x["v"])
     json.dump(cache, open(cache_path, "w"))
