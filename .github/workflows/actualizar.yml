@@ -16,12 +16,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Descargar sesiones y generar la página
+
+      - name: Descargar sesiones, generar la página y preparar avisos
+        id: scrape
         run: python3 scrape.py
+
+      - name: Enviar aviso por email
+        id: mail
+        if: steps.scrape.outputs.enviar == 'true'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USUARIO }}
+          password: ${{ secrets.MAIL_CLAVE }}
+          subject: ${{ steps.scrape.outputs.asunto }}
+          to: ${{ steps.scrape.outputs.destino }}
+          from: Cine a mi hora <${{ secrets.MAIL_USUARIO }}>
+          body: file://aviso_cuerpo.txt
+
+      - name: Marcar aviso como enviado
+        if: steps.mail.outcome == 'success'
+        run: mv avisados.nuevo.json avisados.json
+
       - name: Guardar cambios
         run: |
+          rm -f aviso_cuerpo.txt avisados.nuevo.json
           git config user.name "cartelera-bot"
           git config user.email "cartelera-bot@users.noreply.github.com"
-          git add index.html data.json duraciones.json
+          git add index.html data.json duraciones.json avisados.json
           git diff --cached --quiet || git commit -m "Cartelera $(date +%F)"
           git push
