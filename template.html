@@ -225,9 +225,6 @@ a.chip:hover{filter:brightness(.96)}
       else h+='<div class="st">Todavía no está en tus cines. Vuelve a ejecutar scrape.py de vez en cuando.</div>';
       h+='<div style="margin-top:8px"><button class="btn" type="button" data-d="'+i+'">Dejar de seguir</button></div></div>';
     });
-    var pre=Object.keys(DATA.peliculas).filter(function(id){return DATA.peliculas[id].premiere});
-    if(pre.length){h+='<p class="hint">Próximos estrenos en tus cines:</p>';
-      pre.forEach(function(id){var p=DATA.peliculas[id];h+='<div class="u"><h3>'+esc(p.t)+'</h3><div class="meta">Estreno el '+esc(p.premiere)+'</div><button class="btn" type="button" data-s="'+esc(p.t)+'">Seguir</button></div>'})}
     $('up').innerHTML=h+'</div>';
   }
   document.addEventListener('click',function(e){
