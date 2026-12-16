@@ -84,11 +84,11 @@ a.chip:hover{filter:brightness(.96)}
         <h2 id="t-buscar">Tu hueco libre</h2>
         <form id="f" class="form">
           <label for="q" class="wide">Buscar película<input id="q" type="search" placeholder="Título, por ejemplo: Dune" autocomplete="off"></label>
-          <label for="cp">Código postal<input id="cp" inputmode="numeric" maxlength="5" value="46002" autocomplete="postal-code"></label>
-          <label for="desde">Libre desde<input id="desde" type="time" value="18:30"></label>
+          <label for="cp">Código postal<input id="cp" inputmode="numeric" maxlength="5" value="46011" autocomplete="postal-code"></label>
+          <label for="desde">Libre desde<input id="desde" type="time" value="17:30"></label>
           <label for="hasta">Hasta<input id="hasta" type="time" value="23:00"></label>
           <label for="dist">Distancia máxima
-            <select id="dist"><option value="3">3 km</option><option value="6">6 km</option><option value="12" selected>12 km</option><option value="40">40 km</option></select>
+            <select id="dist"><option value="3">3 km</option><option value="6" selected>6 km</option><option value="12">12 km</option><option value="40">40 km</option></select>
           </label>
           <label for="ver">Versión
             <select id="ver"><option value="">Todas</option><option value="VOSE">Solo VOSE</option><option value="Doblada">Solo doblada</option><option value="Español">Solo cine en español</option></select>
@@ -202,7 +202,8 @@ a.chip:hover{filter:brightness(.96)}
   try{var s=JSON.parse(localStorage.getItem('cineHueco.real.v1')||'null'); if(s&&s.follow) state=s;}catch(e){}
   state.follow=state.follow.map(function(x){return typeof x==='string'?{t:x,alt:''}:x});
   state.mail=state.mail||'';
-  if(!Array.isArray(state.cines))state.cines=null;
+  // Cines marcados al abrir la página (Lys, ABC Park, ABC El Saler)
+  state.cines=['E0187','E0040','E0034'];
   function save(){try{localStorage.setItem('cineHueco.real.v1',JSON.stringify(state))}catch(e){}}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function norm(t){return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
