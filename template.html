@@ -166,6 +166,7 @@ a.chip:hover{filter:brightness(.96)}
 .chip{display:flex;flex-direction:column;background:var(--chip);color:var(--chip-ink);border-radius:10px;padding:6px 10px;min-width:92px}
 .chip b{font-size:17px;font-variant-numeric:tabular-nums;line-height:1.1}
 .chip span{font-size:12px;opacity:.9}
+.chip .pr{font-weight:600;font-variant-numeric:tabular-nums;opacity:1}
 .chip.vose{background:var(--vose-bg);color:var(--vose)}
 .buy{font:inherit;font-weight:600;font-size:14px;text-decoration:none;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 14px;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center}
 .buy:hover{filter:brightness(1.06)}
@@ -226,6 +227,52 @@ a.chip:hover{filter:brightness(.96)}
   function nearby(o,max){return DATA.cines.filter(function(c){return !state.cines||state.cines.indexOf(c.id)>-1}).map(function(c){var d=km(o.p[0],o.p[1],c.lat,c.lng);return {c:c,d:d}}).filter(function(x){return x.d<=max}).sort(function(a,b){return a.d-b.d})}
   function minutesOf(iso){var d=iso.slice(0,10),h=toMin(iso.slice(11,16));return h+(d>DAY?1440:0)}
 
+  // ---- Precios (consultados el 16/12/2026). Se editan a mano aquí. ----
+  // ap: true = dato orientativo (fuente no oficial o antigua). a = adulto, s = socio (null = sin dato).
+  var FESTIVOS=['2026-12-08','2026-12-25','2027-01-01','2027-01-06','2027-01-22','2027-03-19','2027-03-26','2027-03-29','2027-04-05','2027-05-01','2027-06-24','2027-10-09','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25'];
+  function diaInfo(f){var d=new Date(f+'T12:00:00Z'),w=d.getUTCDay();d.setUTCDate(d.getUTCDate()+1);
+    var fest=FESTIVOS.indexOf(f)>-1,vis=FESTIVOS.indexOf(d.toISOString().slice(0,10))>-1;
+    return {w:w,fest:fest,vis:vis,finde:fest||vis||w===0||w===5||w===6,mie:w===3&&!fest&&!vis}}
+  var TARIFAS={
+    E0187:{s3d:null,p:function(d){return d.mie?{a:6,s:6}:d.finde?{a:9,s:7}:{a:9,s:6}}},
+    E0454:{s3d:1.5,p:function(d){return {a:d.mie?7.95:11.5,s:null}}},
+    E0287:{s3d:1,p:function(d,h,primera){
+      if(d.mie)return {a:6,s:6};
+      var a=d.finde?9.4:8.4;
+      if(primera&&(d.fest||d.w===0||d.w===6))a=6.5;
+      return {a:a,s:d.w===4&&!d.fest?6:6.4}}},
+    E0104:{s3d:null,extra:function(d){return '+ coche '+(d.w===0||d.w===3?'1 €':'5 €')},p:function(d){return {a:d.w===5||d.w===6?8:6,s:null}}},
+    E0040:{ap:true,s3d:null,p:function(d,h){
+      if(d.w===0&&h<840)return {a:4.5,s:4.5};
+      if(d.mie)return {a:5.6,s:5.6};
+      return {a:8.9,s:d.w===4&&!d.fest?5.4:6}}},
+    E0034:{ap:true,s3d:null,p:function(d,h){
+      if(d.w===0&&h<840)return {a:5.3,s:5.3};
+      if(d.mie)return {a:6.6,s:6.6};
+      if(d.finde)return {a:10.4,s:9};
+      return {a:h<1020?7.2:9.8,s:d.w===4?6:7.9}}},
+    E0474:{ap:true,s3d:2,p:function(d,h){
+      if((d.w===0||d.fest)&&h<840)return {a:7.5,s:null};
+      return {a:d.mie?7.5:d.finde?11.3:10.3,s:null}}},
+    E0119:{ap:true,s3d:null,p:function(d){return {a:d.mie?4.5:d.finde?8.2:7.6,s:null}}},
+    E0773:{ap:true,s3d:2.5,p:function(d){return {a:(d.w===1||d.w===3)&&!d.fest&&!d.vis?6.8:8.6,s:null}}},
+    E0405:{ap:true,s3d:2.5,p:function(d,h){
+      var finde=d.fest||d.w===0||d.w===6||((d.w===5||d.vis)&&h>=1140);
+      if(d.mie)return {a:6.9,s:null};
+      if(h<900)return {a:finde?6.9:6.5,s:null};
+      return {a:finde?10.9:10.5,s:d.w===2&&!d.fest?6.5:null}}}
+  };
+  var PRIMERA={};DATA.sesiones.forEach(function(s){var k=s.cine+s.t.slice(0,10);if(!PRIMERA[k]||s.t<PRIMERA[k])PRIMERA[k]=s.t});
+  function eur(n){return n.toFixed(2).replace('.',',')+' €'}
+  function precio(s,cid){
+    var t=TARIFAS[cid];if(!t)return null;
+    var d=diaInfo(s.t.slice(0,10)),r=t.p(d,toMin(s.t.slice(11,16)),PRIMERA[cid+s.t.slice(0,10)]===s.t);
+    var es3d=(s.x||[]).indexOf('3D')>-1,especial=(s.x||[]).some(function(x){return x!=='3D'})||(es3d&&!t.s3d);
+    var plus=es3d&&t.s3d?t.s3d:0,a=r.a+plus,so=r.s===null?null:Math.min(r.s,r.a)+plus;
+    var pre=t.ap?'≈ ':'';
+    return {a:pre+eur(a),s:so===null?null:pre+eur(so),nota:[especial?'+ suplemento':'',t.extra?t.extra(d):''].filter(Boolean).join(' · ')};
+  }
+
   function nota(n){return n.toFixed(1).replace('.',',')}
   function infoLine(m){
     var p=[];
@@ -261,7 +308,7 @@ a.chip:hover{filter:brightness(.96)}
       if(start<from)return;
       if(end>to)return;
       var k=per[s.peli]=per[s.peli]||{};
-      (k[s.cine]=k[s.cine]||[]).push({start:start,end:end,v:s.v,x:s.x,url:s.url});
+      (k[s.cine]=k[s.cine]||[]).push({start:start,end:end,v:s.v,x:s.x,url:s.url,pr:precio(s,s.cine)});
     });
     var movies=Object.keys(per).map(function(id){
       var rows=Object.keys(per[id]).map(function(cid){var l=per[id][cid].sort(function(a,b){return a.start-b.start});return {x:byCine[cid],s:l}}).sort(function(a,b){return a.x.d-b.x.d});
@@ -276,7 +323,7 @@ a.chip:hover{filter:brightness(.96)}
         html+='<div class="cin"><div class="cin-n">'+esc(w.x.c.n)+'<small>'+kmText(w.x.d)+'</small></div><div class="chips">';
         w.s.forEach(function(s){
           var hhmm=fmt(s.start);
-          html+='<a class="chip'+(s.v==='VOSE'?' vose':'')+'" href="'+esc(s.url)+'" target="_blank" rel="noopener" title="Comprar entrada"><b>'+hhmm+'</b><span>'+s.v+(s.x&&s.x.length?' · '+s.x.join(' '):'')+' · acaba '+fmt(s.end)+'</span></a>';
+          html+='<a class="chip'+(s.v==='VOSE'?' vose':'')+'" href="'+esc(s.url)+'" target="_blank" rel="noopener" title="Comprar entrada"><b>'+hhmm+'</b><span>'+s.v+(s.x&&s.x.length?' · '+s.x.join(' '):'')+' · acaba '+fmt(s.end)+'</span>'+(s.pr?'<span class="pr">Adulto '+s.pr.a+'</span>'+(s.pr.s?'<span class="pr">Socio '+s.pr.s+'</span>':'')+(s.pr.nota?'<span>'+s.pr.nota+'</span>':''):'')+'</a>';
         });
         html+='</div></div>';
       });
@@ -284,6 +331,7 @@ a.chip:hover{filter:brightness(.96)}
     });
     if(!movies.length)html='<div class="empty"><b>No hay sesiones que quepan en ese hueco.</b><br>Prueba a ampliar la franja, aumentar la distancia, elegir más cines, o quitar los filtros de búsqueda, versión y género.</div>';
     else html='<p class="sum"><b>'+movies.length+' película'+(movies.length>1?'s':'')+'</b> y '+total+' sesiones caben entre las '+fmt(from)+' y las '+fmt(to)+'.</p>'+html;
+    if(movies.length)html+='<p class="hint">Precios por entrada, orientativos; confirma al comprar. Con ≈, dato de fuente no oficial o antigua. Si no aparece "Socio", no tengo su precio. No incluyen gastos de gestión ni promociones.</p>';
     $('res').innerHTML=html;
   }
 
