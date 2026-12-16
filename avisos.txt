@@ -2,7 +2,7 @@
 # Una película por línea. Si tiene dos títulos, sepáralos con |
 EMAIL: lorentevera00@gmail.com
 # Solo estos cines (quita la línea para avisar de todos)
-CINES: Cines Lys
+CINES: ABC Park, ABC El Saler, Cines Lys, Cines Babel, Yelmo Cines Campanar
 
 the debut | el debut
 werewulf | licantropo
@@ -16,3 +16,4 @@ artificial
 coward | cobarde
 ink | tinta
 the social reckoning
+elsinore
