@@ -24,7 +24,7 @@ CINES = [
     {"id": "E0474", "n": "Ocine Premium Aqua", "lat": 39.4575, "lng": -0.3456},
     {"id": "E0454", "n": "Kinépolis Valencia (Paterna)", "lat": 39.5087, "lng": -0.4430},
     {"id": "E0405", "n": "Cinesa Bonaire (Aldaia)", "lat": 39.4462, "lng": -0.4617},
-    {"id": "E0287", "n": "Cines MN4", "lat": 39.5030, "lng": -0.4400},
+    {"id": "E0287", "n": "Cines MN4", "lat": 39.4159, "lng": -0.3798},
     {"id": "E0104", "n": "Autocine Star", "lat": 39.4165, "lng": -0.3277},
 ]
 
